@@ -9,10 +9,26 @@ jobs:
       - run: |
           set -e
           apt-get update -qq && apt-get install -y -qq curl unzip >/dev/null
-          mkdir -p build "$HOME/.local/share/godot/export_templates/4.3.stable"
-          curl -fsSL -o /tmp/t.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          unzip -oq /tmp/t.tpz -d /tmp/tpl
-          cp /tmp/tpl/templates/android_debug.apk /tmp/tpl/templates/android_release.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/android-sdk}}"
+          [ -d "$SDK_DIR" ] || SDK_DIR="$(dirname "$(dirname "$(find / -name 'platforms' -type d 2>/dev/null | head -n1)")")"
+          JAVA_DIR="/usr/lib/jvm/java-17-openjdk-amd64"
+          [ -d "$JAVA_DIR" ] || JAVA_DIR="$(dirname "$(dirname "$(readlink -f "$(which java)")")")"
+          mkdir -p build "$HOME/.android" "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.config/godot"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=D,O=D,C=US"
+          if [ ! -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk" ]; then
+            curl -fsSL -o /tmp/t.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+            unzip -oq /tmp/t.tpz -d /tmp/tpl
+            cp /tmp/tpl/templates/android_debug.apk /tmp/tpl/templates/android_release.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          fi
+          cat <<CFG > "$HOME/.config/godot/editor_settings-4.3.tres"
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_DIR"
+          export/android/android_sdk_path = "$SDK_DIR"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          CFG
           godot --headless --import --quit || true
           godot --headless --export-debug "Android" build/game.apk
       - uses: actions/upload-artifact@v4

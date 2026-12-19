@@ -8,17 +8,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set -e
-          mkdir -p build /root/.android /github/home/.local/share/godot/export_templates/4.3.stable
-          keytool -genkeypair -v -keystore /root/.android/debug.keystore \
-            -storepass android -alias androiddebugkey -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=D,O=D,C=US"
-          if [ ! -f /root/.local/share/godot/export_templates/4.3.stable/android_debug.apk ]; then
-            curl -L -o /tmp/templates.tpz \
-              https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-            unzip -q /tmp/templates.tpz -d /tmp/tpl
-            cp /tmp/tpl/templates/android_debug.apk /tmp/tpl/templates/android_release.apk \
-              /github/home/.local/share/godot/export_templates/4.3.stable/
-          fi
+          echo "HOME=$HOME"
+          ls -la /usr/local/android-sdk/build-tools/ 2>/dev/null || true
+          which java && dirname $(dirname $(readlink -f $(which java))) || true
+          mkdir -p build "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -fsSL -o /tmp/t.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          unzip -oq /tmp/t.tpz -d /tmp/tpl
+          cp /tmp/tpl/templates/android_debug.apk /tmp/tpl/templates/android_release.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
           godot --headless --import --quit || true
           godot --headless --export-debug "Android" build/game.apk
       - uses: actions/upload-artifact@v4

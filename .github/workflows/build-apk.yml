@@ -1,0 +1,17 @@
+name: APK
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p build /root/.android
+          keytool -genkeypair -v -keystore /root/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=D,O=D,C=US"
+          godot --headless --import --quit || true
+          godot --headless --export-debug "Android" build/game.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: build/game.apk
